@@ -1,0 +1,28 @@
+{
+  "description": "PicForge 微信小程序",
+  "appid": "touristappid",
+  "projectname": "PicForge",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "setting": {
+    "es6": true,
+    "minified": true,
+    "urlCheck": true
+  },
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "file",
+        "value": "README.md"
+      },
+      {
+        "type": "file",
+        "value": "core.test.cjs"
+      },
+      {
+        "type": "file",
+        "value": "package.json"
+      }
+    ]
+  }
+}
