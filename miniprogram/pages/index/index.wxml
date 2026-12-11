@@ -1,0 +1,77 @@
+<view class="page">
+  <view class="hero"><text class="brand">PicForge</text><text class="subtitle">本地图片工具 · 不上传图片</text></view>
+  <scroll-view scroll-x class="tabs"><view class="tab-row"><button wx:for="{{modes}}" wx:key="*this" data-mode="{{item}}" bindtap="mode" disabled="{{busy}}" class="tab {{mode===item?'selected':''}}">{{modeNames[index]}}</button></view></scroll-view>
+  <view class="card">
+    <view class="heading">素材 <text class="muted">{{assets.length}} / 20</text></view>
+    <button class="primary" bindtap="choose" disabled="{{busy}}">＋ 选择图片</button>
+    <view wx:for="{{assets}}" wx:key="index" class="asset {{active===index?'active':''}}">
+      <image src="{{item.path}}" mode="aspectFill" data-index="{{index}}" bindtap="select" />
+      <view class="asset-text" data-index="{{index}}" bindtap="select">图片 {{index+1}}<text class="muted">{{item.width}} × {{item.height}}</text></view>
+      <button size="mini" data-index="{{index}}" data-step="-1" bindtap="move" disabled="{{busy||index===0}}">↑</button>
+      <button size="mini" data-index="{{index}}" data-step="1" bindtap="move" disabled="{{busy||index===assets.length-1}}">↓</button>
+      <button size="mini" data-index="{{index}}" bindtap="remove" disabled="{{busy}}">删除</button>
+    </view>
+    <text wx:if="{{!assets.length}}" class="hint">支持静态 JPEG、PNG，单张不超过 20 MiB。</text>
+  </view>
+  <view class="card">
+    <view class="heading">处理参数</view>
+    <block wx:if="{{mode==='stitch'}}">
+      <picker range="{{layoutNames}}" value="{{layoutIndex}}" data-key="layout" bindchange="picker" disabled="{{busy}}"><view class="field">布局 <text>{{layoutNames[layoutIndex]}} ›</text></view></picker>
+      <view class="field">基准尺寸 px<input type="number" value="{{settings.size}}" data-key="size" bindinput="change" disabled="{{busy}}" /></view>
+      <view class="field">间距 px<input type="number" value="{{settings.gap}}" data-key="gap" bindinput="change" disabled="{{busy}}" /></view>
+      <view class="field">外边距 px<input type="number" value="{{settings.padding}}" data-key="padding" bindinput="change" disabled="{{busy}}" /></view>
+      <block wx:if="{{settings.layout==='grid'}}"><view class="field">列数<input type="number" value="{{settings.columns}}" data-key="columns" bindinput="change" disabled="{{busy}}" /></view><view class="field">中心裁切<switch checked="{{settings.cover}}" data-key="cover" bindchange="change" disabled="{{busy}}" /></view></block>
+      <view class="field">透明背景（PNG）<switch checked="{{settings.transparent}}" data-key="transparent" bindchange="change" disabled="{{busy}}" /></view>
+    </block>
+    <block wx:if="{{mode==='transform'||mode==='batch'}}">
+      <text wx:if="{{mode==='transform'}}" class="hint">处理当前选中的图片（点击素材缩略图切换）。</text>
+      <view class="field">裁剪<switch checked="{{settings.crop}}" data-key="crop" bindchange="change" disabled="{{busy}}" /></view>
+      <block wx:if="{{settings.crop}}">
+        <picker range="{{ratios}}" value="{{ratioIndex}}" data-key="ratio" bindchange="picker" disabled="{{busy}}"><view class="field">比例 <text>{{ratios[ratioIndex]}} ›</text></view></picker>
+        <view class="field">左侧偏移 %<input type="digit" value="{{settings.x}}" data-key="x" bindinput="change" disabled="{{busy}}" /></view>
+        <view class="field">顶部偏移 %<input type="digit" value="{{settings.y}}" data-key="y" bindinput="change" disabled="{{busy}}" /></view>
+        <view class="field">裁剪宽度 %<input type="digit" value="{{settings.cropWidth}}" data-key="cropWidth" bindinput="change" disabled="{{busy}}" /></view>
+        <view class="field">裁剪高度 %<input type="digit" value="{{settings.cropHeight}}" data-key="cropHeight" bindinput="change" disabled="{{busy}}" /></view>
+      </block>
+      <view class="field">缩放<switch checked="{{settings.resize}}" data-key="resize" bindchange="change" disabled="{{busy}}" /></view>
+      <block wx:if="{{settings.resize}}">
+        <view class="field">宽度 px<input type="number" value="{{settings.width}}" data-key="width" bindinput="change" disabled="{{busy}}" /></view>
+        <view class="field">保持比例<switch checked="{{settings.lockAspect}}" data-key="lockAspect" bindchange="change" disabled="{{busy}}" /></view>
+        <view wx:if="{{!settings.lockAspect}}" class="field">高度 px<input type="number" value="{{settings.height}}" data-key="height" bindinput="change" disabled="{{busy}}" /></view>
+      </block>
+      <picker range="{{rotations}}" value="{{rotationIndex}}" data-key="rotation" bindchange="picker" disabled="{{busy}}"><view class="field">旋转 <text>{{settings.rotation}}° ›</text></view></picker>
+      <view class="field">水平翻转<switch checked="{{settings.flipX}}" data-key="flipX" bindchange="change" disabled="{{busy}}" /></view>
+      <view class="field">垂直翻转<switch checked="{{settings.flipY}}" data-key="flipY" bindchange="change" disabled="{{busy}}" /></view>
+      <view wx:if="{{mode==='batch'}}" class="field">添加水印<switch checked="{{settings.addMark}}" data-key="addMark" bindchange="change" disabled="{{busy}}" /></view>
+    </block>
+    <block wx:if="{{mode==='watermark'||(mode==='batch'&&settings.addMark)}}">
+      <picker range="{{['文字','图片']}}" value="{{settings.kind==='image'?1:0}}" data-key="kind" bindchange="picker" disabled="{{busy}}"><view class="field">水印类型 <text>{{settings.kind==='image'?'图片':'文字'}} ›</text></view></picker>
+      <view wx:if="{{settings.kind==='text'}}"><input class="text-input" value="{{settings.text}}" maxlength="80" placeholder="水印文字" data-key="text" bindinput="change" disabled="{{busy}}" />
+        <picker range="{{colors}}" value="{{colorIndex}}" data-key="color" bindchange="picker" disabled="{{busy}}"><view class="field">文字颜色 <text>{{settings.color}} ›</text></view></picker></view>
+      <block wx:else><button data-logo="yes" bindtap="choose" disabled="{{busy}}">选择 Logo</button><image wx:if="{{logo}}" src="{{logo.path}}" mode="aspectFit" class="logo" /></block>
+      <view class="field">相对大小 {{settings.markSize}}%</view><slider min="1" max="60" value="{{settings.markSize}}" data-key="markSize" bindchange="change" disabled="{{busy}}" activeColor="#6658da" />
+      <view class="field">不透明度 {{settings.opacity}}%</view><slider min="0" max="100" value="{{settings.opacity}}" data-key="opacity" bindchange="change" disabled="{{busy}}" activeColor="#6658da" />
+      <view class="field">旋转 {{settings.angle}}°</view><slider min="-90" max="90" value="{{settings.angle}}" data-key="angle" bindchange="change" disabled="{{busy}}" activeColor="#6658da" />
+      <picker range="{{positions}}" value="{{settings.position}}" data-key="position" bindchange="picker" disabled="{{busy}}"><view class="field">位置 <text>{{positions[settings.position]}} ›</text></view></picker>
+      <view class="field">平铺<switch checked="{{settings.tile}}" data-key="tile" bindchange="change" disabled="{{busy}}" /></view>
+      <view wx:if="{{settings.tile}}" class="field">平铺间距 %<input type="number" value="{{settings.spacing}}" data-key="spacing" bindinput="change" disabled="{{busy}}" /></view>
+      <view class="field">边距 %<input type="number" value="{{settings.margin}}" data-key="margin" bindinput="change" disabled="{{busy}}" /></view>
+    </block>
+    <picker range="{{formats}}" value="{{formatIndex}}" data-key="format" bindchange="picker" disabled="{{busy}}"><view class="field">输出格式 <text>{{formats[formatIndex]}} ›</text></view></picker>
+    <picker range="{{colors}}" value="{{backgroundIndex}}" data-key="background" bindchange="picker" disabled="{{busy}}"><view class="field">底色 <text>{{settings.background}} ›</text></view></picker>
+    <block wx:if="{{settings.format==='jpg'}}"><view class="field">JPEG 质量 {{settings.quality}}%</view><slider min="1" max="100" value="{{settings.quality}}" data-key="quality" bindchange="change" disabled="{{busy}}" activeColor="#6658da" /></block>
+    <button class="primary" bindtap="generate" disabled="{{busy||!assets.length}}">生成图片</button>
+    <button wx:if="{{busy}}" bindtap="cancel">取消</button>
+    <text class="hint">{{progress}}</text><view class="error" wx:for="{{errors}}" wx:key="index">{{item}}</view>
+  </view>
+  <view class="card" wx:if="{{results.length}}">
+    <view class="heading">处理结果 <button size="mini" bindtap="clearResults" disabled="{{busy}}">清空</button></view>
+    <view wx:for="{{results}}" wx:key="path" class="result">
+      <image src="{{item.path}}" mode="aspectFit" data-path="{{item.path}}" bindtap="preview" />
+      <view class="muted">{{item.label}} · {{item.width}} × {{item.height}} · {{item.kb}} KiB</view>
+      <button class="primary" data-path="{{item.path}}" bindtap="save" disabled="{{busy}}">保存到相册</button>
+    </view>
+  </view>
+  <canvas id="output" type="2d" class="output"></canvas>
+  <view class="footer">图片仅在本机处理。离开页面后不会自动恢复素材及结果。</view>
+</view>

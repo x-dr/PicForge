@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const { stitch, transform, marks, budget, detect } = require('./utils/core');
+const a = { width: 400, height: 200 }, b = { width: 200, height: 400 };
+assert.equal(stitch([a,b], { layout:'vertical', size:200, gap:10 }).height,510);
+assert.equal(stitch([a,b], { layout:'horizontal', size:200, gap:10 }).width,510);
+assert.equal(stitch([a,b], { layout:'grid', size:100, columns:2, cover:true }).placements[0].src[2],200);
+assert.deepEqual([transform(a,{rotation:90}).width,transform(a,{rotation:90}).height],[200,400]);
+assert.equal(transform(a,{crop:true,ratio:'1:1'}).width,200);
+assert.equal(transform(a,{resize:true,width:100,lockAspect:true}).height,50);
+assert.equal(marks(100,100,20,10,{position:8,margin:0}).centers[0][0],90);
+assert.throws(()=>budget(4000,4000,[a]));
+assert.throws(()=>detect(new Uint8Array([1,2,3]).buffer));
+assert.equal(detect(new Uint8Array([255,216,255]).buffer),'jpg');
+const png = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0,73,69,78,68,0,0,0,0]);
+assert.equal(detect(png.buffer),'png');
+const apng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0,97,99,84,76,0,0,0,0,0,0,0,0,73,69,78,68,0,0,0,0]);
+assert.throws(()=>detect(apng.buffer),/动态/);
+console.log('Mini program core checks passed');
